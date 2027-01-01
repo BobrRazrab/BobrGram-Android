@@ -1,3 +1,21 @@
+# BobrGram — Android client
+
+BobrGram is a fork of Forkgram / Telegram for Android built for the BobrGram project.
+
+- **Application id:** `com.bobrrazrab.bobrgram` — installs side by side with the official Telegram.
+- **App name:** BobrGram (see `AppName` / `AppNameBeta` / `AppNameFdroid` in
+  `TMessagesProj/src/main/res/values/strings.xml`).
+- **API credentials:** `TELEGRAM_API_ID` / `TELEGRAM_API_HASH` environment variables, otherwise
+  `APP_ID` / `APP_HASH` from `gradle.properties`, otherwise the built-in fallback pair
+  (`TMessagesProj/build.gradle`).
+- **APK builds happen only in CI:** `.github/workflows/build-bobrgram-apk.yml` runs on every push to
+  `dev` / `main` / `master` and on manual dispatch, assembles `assembleAfatRelease` (no Google
+  Services keys required) and uploads `BobrGram-Android-v2.0.apk` as a workflow artifact.
+  Native code (NDK 27.2.12479018, CMake 3.22.1, compileSdk 36) is built on the GitHub runner —
+  never locally.
+
+---
+
 # Fork Client — Unofficial Telegram Messenger for Android
 ![image](https://raw.githubusercontent.com/Forkgram/TelegramAndroid/58938f6bbe4159b90c38d9b94c9a70d57bedf3e0/TMessagesProj/src/main/res/drawable-xxhdpi/ic_launcher.png)  
 Fork Client is a fork of the official Telegram for Android application.  

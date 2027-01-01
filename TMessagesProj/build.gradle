@@ -129,6 +129,33 @@ def getStringForConfig(String s) {
     return "\"" + s + "\""
 }
 
+// BobrGram API credentials, in priority order:
+//   1. environment       TELEGRAM_API_ID / TELEGRAM_API_HASH  (CI secrets, local shell)
+//   2. gradle.properties APP_ID / APP_HASH (or -PAPP_ID=... on the command line)
+//   3. the fallback pair below, so a plain `git clone` builds a working client
+def bobrgramValue = { candidates, fallback ->
+    for (candidate in candidates) {
+        if (candidate != null && !candidate.toString().trim().isEmpty() && candidate.toString().trim() != "0") {
+            return candidate.toString().trim()
+        }
+    }
+    return fallback
+}
+
+def bobrgramApiId = {
+    return bobrgramValue([
+            System.getenv('TELEGRAM_API_ID'),
+            project.hasProperty('APP_ID') ? project.property('APP_ID')?.toString() : null,
+    ], '2496')
+}
+
+def bobrgramApiHash = {
+    return bobrgramValue([
+            System.getenv('TELEGRAM_API_HASH'),
+            project.hasProperty('APP_HASH') ? project.property('APP_HASH')?.toString() : null,
+    ], '8da85b0d5bfe62527e5b244c209159c3')
+}
+
 def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
 android {
     compileSdk 36
@@ -169,8 +196,8 @@ android {
         multiDexEnabled true
 
         //obtain your own keys at https://core.telegram.org/api/obtaining_api_id
-        buildConfigField 'int', 'APP_ID', APP_ID
-        buildConfigField 'String', 'APP_HASH', getStringForConfig(APP_HASH)
+        buildConfigField 'int', 'APP_ID', bobrgramApiId()
+        buildConfigField 'String', 'APP_HASH', getStringForConfig(bobrgramApiHash())
         buildConfigField 'int', 'USER_ID_OWNER', USER_ID_OWNER
         buildConfigField 'String', 'USER_REPO', getStringForConfig(USER_REPO)
         buildConfigField 'int', 'CHECK_UPDATES', CHECK_UPDATES
