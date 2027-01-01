@@ -45,7 +45,8 @@ android {
     compileSdk 36
     buildToolsVersion '36.0.0'
 
-    defaultConfig.applicationId = "org.forkclient.messenger"
+    // BobrGram: own package name, so the app installs side by side with the official Telegram.
+    defaultConfig.applicationId = "com.bobrrazrab.bobrgram"
 
 
     lint {
@@ -72,10 +73,12 @@ android {
 
     def fdroid = Utils['isFdroid']()
     def unsignedCiRelease = providers.gradleProperty('unsignedCiRelease').orNull == 'true'
-    def appSuffix = fdroid ? "" : ".beta"
+    // BobrGram ships every variant under the same package (com.bobrrazrab.bobrgram), so no
+    // ".beta" suffix: updates keep the same identity and the app never collides with Telegram.
+    def appSuffix = ""
     def flavorsConfig = fdroid ? "release" : "debug"
     if (fdroid) {
-        defaultConfig.applicationId = "org.forkgram.messenger"
+        defaultConfig.applicationId = "com.bobrrazrab.bobrgram"
     }
 
 
