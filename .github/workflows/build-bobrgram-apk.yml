@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           # Same as `git submodule update --init --recursive`: the native stack (ffmpeg, libvpx,
           # dav1d, boringssl, webrtc, media3, ...) lives in ~26 submodules.
@@ -73,7 +73,7 @@ jobs:
           swap-storage: false
 
       - name: Set up JDK 17 (temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -90,15 +90,27 @@ jobs:
 
       - name: Install Android SDK packages (platform, build-tools, NDK, CMake)
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" --licenses > /dev/null
+          # The runner's bash runs with `-o pipefail`, so `yes | sdkmanager` would fail on the
+          # SIGPIPE of `yes`; feed an empty stdin instead and let the step tolerate a no-op.
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found in the runner image"
+            ls -la "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" || true
+            exit 1
+          fi
+          echo "Using $SDKMANAGER"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" --licenses < /dev/null > /dev/null || true
           "$SDKMANAGER" --install \
             "platforms;android-${ANDROID_API_LEVEL}" \
             "build-tools;${ANDROID_BUILD_TOOLS}" \
             "platform-tools" \
             "ndk;${ANDROID_NDK_VERSION}" \
             "cmake;${ANDROID_CMAKE_VERSION}"
-          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          printf 'sdk.dir=%s\n' "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
 
       - name: Install native build tools
         run: |
@@ -167,7 +179,7 @@ jobs:
         id: apk
         run: |
           SRC_DIR="TMessagesProj_App/build/outputs/apk/afat"
-          APK="$(find "$SRC_DIR" -name '*.apk' -size +1M | head -n1)"
+          APK="$(find "$SRC_DIR" -name '*.apk' -size +1M -print -quit)"
           if [ -z "$APK" ]; then
             echo "::error::No APK found under $SRC_DIR"
             find TMessagesProj_App/build/outputs -maxdepth 4 -type f || true
@@ -177,7 +189,7 @@ jobs:
           cp "$APK" "dist/${APK_ARTIFACT_NAME}"
           sha256sum "dist/${APK_ARTIFACT_NAME}" | tee dist/SHA256SUMS.txt
           # Readable sanity check: package name + label straight from the built APK.
-          AAPT2="$(find "$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}" -name aapt2 | head -n1)"
+          AAPT2="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS}" -name aapt2 -print -quit)"
           "$AAPT2" dump badging "dist/${APK_ARTIFACT_NAME}" | grep -E "^package:|^application-label:" || true
           echo "path=dist/${APK_ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
 
